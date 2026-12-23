@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Puntería Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14181b;color:#e9edee;font:16px/1.5 "Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 24px;border-bottom:1px solid #2d3539}
+h1{font-size:20px;margin:0}h2{font-size:20px;margin:0 0 8px}nav{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;color:inherit;background:#252d31;border:1px solid #3a4549;border-radius:6px;padding:8px 16px;cursor:pointer}
+button:hover{background:#303a3f}button:focus-visible,input:focus-visible{outline:2px solid #ffb43b;outline-offset:2px}
+nav button[aria-selected=true],.go{background:#ffb43b;border-color:#ffb43b;color:#1b1503;font-weight:600}.go:hover{background:#ffc566}
+main{max-width:920px;margin:0 auto;padding:24px}section[hidden]{display:none}p{max-width:68ch;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:24px}label{display:grid;gap:4px;color:#aab4b8}
+input{font:inherit;width:110px;padding:8px;background:#0e1113;color:#fff;border:1px solid #3a4549;border-radius:6px}
+.res{padding:16px;background:#1c2226;border-radius:8px;margin:0 0 24px;min-height:56px;white-space:pre-line;font-variant-numeric:tabular-nums}
+#pad{height:180px;display:grid;place-items:center;background:#0e1113;border:1px dashed #4a575c;border-radius:8px;margin-bottom:16px;user-select:none;touch-action:none;text-align:center;padding:16px}
+.big{font-size:32px;font-weight:600}#game{position:fixed;inset:0;width:100vw;height:100vh;display:none;background:#1b2226}li{margin-bottom:8px;max-width:68ch}
+</style></head><body>
+<header><h1>Puntería Pro</h1><nav role="tablist">
+<button role="tab" data-t="train" aria-selected="true">Entrenar</button><button role="tab" data-t="mouse" aria-selected="false">Probar mouse</button><button role="tab" data-t="legal" aria-selected="false">¿Es legal?</button></nav></header>
+<main>
+<section id="train">
+<div class="row"><label>DPI del mouse<input id="dpi" type="number" min="100" max="32000" value="800"></label><label>Sensibilidad en R6<input id="sens" type="number" min="1" max="100" value="8"></label><span id="cm"></span></div>
+<p>Usa la misma sensibilidad que tienes en el juego. Cada ronda dura 45 segundos. Pulsa Esc para salir.</p>
+<div class="row"><button class="go" data-m="flick">Cabezas</button><button class="go" data-m="micro">Ajuste fino</button><button class="go" data-m="track">Seguimiento</button></div>
+<div class="res" id="out" aria-live="polite">Juega una ronda y aquí verás tu resultado.</div>
+<h2>Tus mejores marcas</h2><div class="res" id="best"></div>
+</section>
+<section id="mouse" hidden>
+<h2>Respuesta y doble clic</h2><p>Mueve el mouse rápido en círculos dentro del recuadro y haz varios clics sueltos.</p>
+<div id="pad"><div><div class="big" id="hz">0 Hz</div><div id="clk">Clics: 0. Dobles sospechosos: 0</div></div></div>
+<h2>DPI real</h2><p>Pon una regla al lado del mouse. Pulsa el botón, mueve el mouse 10 cm en línea recta hacia la derecha y haz clic.</p>
+<div class="row"><button class="go" id="dpiGo">Medir DPI</button></div><div class="res" id="dpiOut" aria-live="polite">Sin medir.</div>
+</section>
+<section id="legal" hidden>
+<h2>Qué hace y qué no hace</h2>
+<ul><li>Es una página local para practicar, como un campo de tiro aparte.</li><li>Solo recibe los movimientos y clics que haces dentro de esta ventana.</li><li>No abre, lee ni modifica Rainbow Six.</li><li>No mueve el mouse, no dispara, no corrige el retroceso y no tiene macros.</li><li>No se conecta a internet. Guarda tus marcas en este navegador.</li></ul>
+<p>La mejora sale de tu práctica. El código está a la vista: abre este archivo con el Bloc de notas y cualquiera puede revisarlo.</p>
+<p>No es un producto de Ubisoft ni está certificado por ellos. Ciérralo antes de jugar; no hace falta tenerlo abierto en partida.</p>
+</section></main><canvas id="game"></canvas>
+<script>
+const $=i=>document.getElementById(i),cv=$('game'),cx=cv.getContext('2d'),YAW=0.00572957795,VFOV=80,TIME=45,NAMES={flick:'Cabezas',micro:'Ajuste fino',track:'Seguimiento'};
+let store={};try{store=JSON.parse(localStorage.punteria||'{}')}catch(e){}
+const save=()=>{try{localStorage.punteria=JSON.stringify(store)}catch(e){}};
+if(store.dpi)$('dpi').value=store.dpi;if(store.sens)$('sens').value=store.sens;
+const num=(id,d)=>{const v=+$(id).value;return v>0?v:d};
+function cm(){store.dpi=num('dpi',800);store.sens=num('sens',8);save();$('cm').textContent=(360/(YAW*store.sens)/store.dpi*2.54).toFixed(1).replace('.',',')+' cm para girar 360°'}
+$('dpi').oninput=$('sens').oninput=cm;cm();
+function best(){$('best').textContent=Object.keys(NAMES).map(m=>NAMES[m]+': '+(store['b_'+m]??'sin marca')+(store['b_'+m]!=null?(m=='track'?' % sobre la cabeza':' puntos'):'')).join('\n')}best();
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>{x.setAttribute('aria-selected',x==b);$(x.dataset.t).hidden=x!=b})});
+async function lock(el){try{await el.requestPointerLock({unadjustedMovement:true})}catch(e){await el.requestPointerLock()}}
+// Entrenador
+let g=null;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function spawn(){const r=g.mode=='micro'?8:28,s=Math.random()<.5?-1:1;g.t={x:g.x+s*rnd(g.mode=='micro'?2:8,r),y:g.mode=='micro'?Math.max(-12,Math.min(12,g.y+rnd(-3,3))):rnd(-6,6)};g.from={x:g.x,y:g.y};g.born=performance.now()}
+function begin(m){g={mode:m,x:0,y:0,hits:0,shots:0,over:0,under:0,times:[],on:0,tot:0,v:12,turn:0,start:performance.now(),last:performance.now()};if(m=='track')g.t={x:0,y:0};else spawn();
+cv.style.display='block';cv.width=innerWidth;cv.height=innerHeight;requestAnimationFrame(loop)}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{try{await lock(cv);begin(b.dataset.m)}catch(e){$('out').textContent='No se pudo capturar el mouse. Espera un segundo y pulsa otra vez.'}});
+const R=()=>g.mode=='micro'?.65:g.mode=='track'?1.2:.9;
+const err=()=>Math.hypot(g.t.x-g.x,g.t.y-g.y);
+document.addEventListener('mousemove',e=>{if(meas!=null&&document.pointerLockElement==$('dpiGo')){meas+=e.movementX;measY+=e.movementY;return}
+if(!g)return;const k=YAW*store.sens;g.x+=e.movementX*k;g.y=Math.max(-80,Math.min(80,g.y+e.movementY*k))});
+document.addEventListener('mousedown',e=>{if(meas!=null&&document.pointerLockElement==$('dpiGo')){endDpi();return}
+if(!g||e.button||g.mode=='track')return;g.shots++;
+if(err()<=R()){g.hits++;g.times.push(performance.now()-g.born);spawn()}
+else{const dx=g.t.x-g.from.x,dy=g.t.y-g.from.y,l=Math.hypot(dx,dy)||1,p=((g.x-g.t.x)*dx+(g.y-g.t.y)*dy)/l;if(p>.3)g.over++;else if(p<-.3)g.under++}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){if(g)finish(false);if(meas!=null){meas=null;$('dpiOut').textContent='Medición cancelada.'}}});
+function loop(now){if(!g)return;const dt=Math.min(.05,(now-g.last)/1000);g.last=now;const left=TIME-(now-g.start)/1000;if(left<=0){finish(true);return}
+if(g.mode=='track'){if(now>g.turn){g.v=rnd(7,20)*(Math.random()<.5?-1:1);g.turn=now+rnd(600,1600)}if(g.t.x>25)g.v=-Math.abs(g.v);if(g.t.x<-25)g.v=Math.abs(g.v);g.t.x+=g.v*dt;g.tot+=dt;if(err()<=R())g.on+=dt}
+const W=cv.width,H=cv.height,f=H/2/Math.tan(VFOV*Math.PI/360),rad=Math.PI/180,px=d=>W/2+f*Math.tan(Math.max(-85,Math.min(85,d-g.x))*rad),py=d=>H/2+f*Math.tan(Math.max(-85,Math.min(85,d-g.y))*rad);
+cx.fillStyle='#1b2226';cx.fillRect(0,0,W,H);const floor=py(14);cx.fillStyle='#2a3338';cx.fillRect(0,floor,W,H-floor);
+cx.strokeStyle='#36424a';cx.lineWidth=1;cx.beginPath();for(let a=Math.ceil((g.x-75)/10)*10;a<g.x+75;a+=10){cx.moveTo(px(a),0);cx.lineTo(px(a),floor)}cx.stroke();
+const x=px(g.t.x),y=py(g.t.y),r=f*Math.tan(R()*rad),off=Math.abs(g.t.x-g.x)>75;
+if(!off){cx.fillStyle='#53636b';cx.fillRect(x-r*2,y+r*1.1,r*4,r*7);cx.fillStyle=g.mode=='track'&&err()<=R()?'#7ddf8a':'#ff7a45';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+cx.fillStyle='#fff';cx.fillRect(W/2-9,H/2-1,6,2);cx.fillRect(W/2+3,H/2-1,6,2);cx.fillRect(W/2-1,H/2-9,2,6);cx.fillRect(W/2-1,H/2+3,2,6);
+cx.font='600 20px Segoe UI';cx.fillText(Math.ceil(left)+' s',24,36);cx.fillText(g.mode=='track'?Math.round(100*g.on/(g.tot||1))+' %':g.hits+' aciertos',24,64);requestAnimationFrame(loop)}
+function finish(done){const s=g;g=null;cv.style.display='none';if(document.pointerLockElement)document.exitPointerLock();let m;
+if(s.mode=='track'){const p=Math.round(100*s.on/(s.tot||1));m='Tuviste la mira sobre la cabeza el '+p+' % del tiempo.';if(done)rec(s.mode,p)}
+else{const acc=s.shots?s.hits/s.shots:0,av=s.times.length?Math.round(s.times.reduce((a,b)=>a+b,0)/s.times.length):0,pts=Math.round(s.hits*acc*10);
+m='Puntos: '+pts+'\nAciertos: '+s.hits+' de '+s.shots+' ('+Math.round(acc*100)+' %)\nTiempo medio por cabeza: '+(av?av+' ms':'sin datos')+'\nTe pasaste: '+s.over+'. Te quedaste corto: '+s.under+'\n';
+const n=s.over+s.under;m+=n<10?'Pocos fallos para recomendar un cambio de sensibilidad.':s.over>n*.65?'Te pasas a menudo. Si se repite en 3 rondas, baja la sensibilidad 1 punto.':s.under>n*.65?'Te quedas corto a menudo. Si se repite en 3 rondas, sube la sensibilidad 1 punto.':'Fallas igual por ambos lados. Deja la sensibilidad y apunta más despacio.';if(done)rec(s.mode,pts)}
+$('out').textContent=(done?'':'Ronda interrumpida, no cuenta como marca.\n')+m;best()}
+function rec(m,v){if(store['b_'+m]==null||v>store['b_'+m]){store['b_'+m]=v;save()}}
+// Prueba del mouse
+let ts=[],clicks=0,dbl=0,lastC=-1e9,peak=0;const raw='onpointerrawupdate' in window;
+$('pad').addEventListener(raw?'pointerrawupdate':'pointermove',e=>{const l=e.getCoalescedEvents?e.getCoalescedEvents():[];(l.length?l:[e]).forEach(k=>ts.push(k.timeStamp))});
+$('pad').addEventListener('pointerdown',e=>{clicks++;if(e.timeStamp-lastC<60)dbl++;lastC=e.timeStamp;$('clk').textContent='Clics: '+clicks+'. Dobles sospechosos: '+dbl});
+setInterval(()=>{const n=performance.now();ts=ts.filter(t=>n-t<500);const h=ts.length*2;peak=Math.max(peak,h);$('hz').textContent=h+' Hz (máximo '+peak+')'},250);
+let meas=null,measY=0;
+$('dpiGo').onclick=async()=>{try{await lock($('dpiGo'));meas=0;measY=0;$('dpiOut').textContent='Mueve 10 cm a la derecha y haz clic.'}catch(e){$('dpiOut').textContent='No se pudo capturar el mouse. Prueba otra vez.'}};
+function endDpi(){const d=Math.round(Math.hypot(meas,measY)/(10/2.54));meas=null;document.exitPointerLock();$('dpiOut').textContent='DPI medido: '+d+'\nCon regla a mano es normal un error de un 5 %. Deberías ver entre 760 y 840 si tienes 800.'}
+</script></body></html>

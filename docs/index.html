@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puntería Pro</title>
+<meta name="description" content="Programa gratis para Windows que resume tus partidas de Rainbow Six Siege, y entrenador de puntería para el navegador.">
+<meta property="og:title" content="Puntería Pro"><meta property="og:description" content="Revisa tus partidas de Rainbow Six Siege y entrena tu puntería. Sin trampas.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23ffb43b' stroke-width='4'/><circle cx='16' cy='16' r='3' fill='%23ffb43b'/></svg>">
+<style>
+:root{color-scheme:dark;--bg:#11161a;--panel:#1a2127;--up:#263037;--line:#2c373f;--ink:#eef2f4;--mute:#a3b0b8;--acc:#ffb43b;--win:#6fd58a;--loss:#ff7d6e}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.w{max-width:1160px;margin:auto;padding:0 20px}h1{font-size:clamp(38px,6vw,64px);line-height:1.04;margin:0 0 18px;letter-spacing:-.02em;text-wrap:balance}h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin:0 0 20px;text-wrap:balance}h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:64ch}.m{color:var(--mute)}a{color:var(--acc)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0}nav b{font-size:20px}nav a{text-decoration:none;color:var(--ink);padding:8px 0}nav a:hover{color:var(--acc)}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:52px;align-items:center;padding:44px 0 84px}
+.b{display:inline-block;background:var(--acc);color:#1b1503;font-weight:650;text-decoration:none;padding:13px 22px;border-radius:9px;border:2px solid var(--acc)}.b:hover{background:#ffc97a;border-color:#ffc97a}.b.o{background:none;color:var(--ink);border-color:#52616b}.b.o:hover{border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.app{background:var(--panel);border-radius:14px;overflow:hidden;box-shadow:0 30px 70px #0008}.top{background:linear-gradient(90deg,#1f4a30,var(--panel) 75%);padding:22px 24px;display:flex;justify-content:space-between;align-items:center}
+.live{background:#d9372c;color:#fff;font-weight:700;font-size:14px;border-radius:5px;padding:3px 10px}.sc{font-size:54px;font-weight:750;line-height:1}
+.sq{display:flex;gap:4px;margin-top:14px}.sq i{width:26px;height:22px;border-radius:4px;background:var(--win)}.sq .l{background:var(--loss)}
+.pl{padding:8px 24px 20px}.pl div{display:grid;grid-template-columns:1fr auto 58px;gap:16px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.pl div:last-of-type{border:0}.pl small{display:block;color:var(--mute);font-size:14px}.pl em{font-style:normal;font-size:24px;font-weight:700;color:var(--acc);text-align:right}
+section{padding:72px 0;border-top:1px solid var(--line)}dl{display:grid;grid-template-columns:repeat(2,1fr);gap:30px 52px;margin:0}dt{font-weight:650;font-size:19px}dd{margin:2px 0 0;color:var(--mute)}
+.band{background:var(--acc);color:#1b1503;border:0}.band .w{display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}.band h2{margin:0 0 8px}.band p{margin:0}.band .b{background:#1b1503;color:#fff;border-color:#1b1503}.band .b:hover{background:#3a2d08}
+ol{padding-left:24px;margin:0 0 18px;max-width:66ch}li{margin-bottom:12px;padding-left:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:52px}.two ul{padding-left:20px;margin:0}code{background:var(--up);border-radius:4px;padding:2px 6px;font-size:14px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:32px 0 52px;color:var(--mute);font-size:15px}
+@media(max-width:820px){.hero,.two,dl{grid-template-columns:1fr}.hero{gap:36px;padding:20px 0 56px}section{padding:52px 0}}
+</style></head><body>
+<div class="w"><nav><b>Puntería Pro</b><a href="entrenador.html">Entrenar ahora</a></nav>
+<div class="hero"><div><h1>Mira qué pasó en cada ronda</h1><p>Programa gratis para Windows que lee las repeticiones de Rainbow Six Siege y te dice quién fue el mejor, cuántas bajas hubo a la cabeza y qué puedes mejorar.</p>
+<div class="row"><a class="b" href="https://github.com/pruebamk14-dotcom/punteria-pro/releases/latest/download/PunteriaPro.zip">Descargar para Windows</a><a class="b o" href="entrenador.html">Entrenar en el navegador</a></div><p class="m">Windows 10 u 11 de 64 bits. 55 MB. No hay que instalar nada.</p></div>
+<div class="app" role="img" aria-label="Ejemplo de una partida privada en el programa: 4 a 2, con la nota de cada jugador"><div class="top"><div><span class="live">En vivo</span><div class="sq"><i></i><i class="l"></i><i></i><i></i><i class="l"></i><i></i></div></div><div class="sc">4 - 2</div></div>
+<div class="pl"><div><span><b>Jugador 1</b><small>Bandit, Ash</small></span><span class="m">6 bajas, 4 a la cabeza</span><em>7,4</em></div><div><span><b>Jugador 2</b><small>Sledge, Mute</small></span><span class="m">3 bajas, 1 a la cabeza</span><em>4,1</em></div><div><span><b>Rival 1</b><small>Zofia, Kapkan</small></span><span class="m">4 bajas, 2 a la cabeza</span><em>5,0</em></div><small>Partida de ejemplo.</small></div></div></div></div>
+<section><div class="w"><h2>Qué hace el programa</h2><dl>
+<div><dt>Partidas</dt><dd>Mejor jugador, mejor jugada, notas y bajas ronda por ronda. También cuando pierdes.</dd></div>
+<div><dt>Privadas en vivo</dt><dd>Se actualizan al acabar cada ronda. Las partidas en línea solo salen cuando terminan.</dd></div>
+<div><dt>Juego limpio</dt><dd>Señala números raros y el momento exacto que mirar en la repetición. Es un indicio, no una prueba de hack.</dd></div>
+<div><dt>Tu mouse</dt><dd>Lee tus DPI, Hz y batería de Logitech G HUB y calcula tu sensibilidad. Con otras marcas, escribes los DPI tú.</dd></div></dl></div></section>
+<section class="band"><div class="w"><div><h2>Entrena sin descargar nada</h2><p>Cabezas, ajuste fino, seguimiento y prueba de Hz. Usa un mouse en una computadora.</p></div><a class="b" href="entrenador.html">Abrir el entrenador</a></div></section>
+<section><div class="w"><h2>Cómo empezar</h2><ol><li>Descarga <b>PunteriaPro.zip</b>, haz clic derecho y elige «Extraer todo».</li><li>Abre <b>PunteriaPro.exe</b> dentro de la carpeta extraída.</li><li>En Rainbow Six, activa <b>Match Replay</b> en las opciones. Tus partidas aparecen desde la siguiente ronda.</li></ol>
+<p class="m">Windows puede avisar de que no conoce el programa, porque no está firmado con un certificado de pago. Puedes revisar <a href="https://github.com/pruebamk14-dotcom/punteria-pro">el código</a> y comprobar que la descarga es la original con su huella SHA-256:</p><p><code>edecb2bdda7744662fec351042a968d201bc8e88af1222ab88e04003b42e73ca</code></p></div></section>
+<section><div class="w"><h2>¿Es trampa?</h2><div class="two"><div><h3>Lo que hace</h3><ul><li>Lee las repeticiones y opciones que el juego guarda en tu disco.</li><li>Mira si el juego está abierto en la lista de procesos de Windows.</li><li>Cambia tu sensibilidad solo si lo pides, y con el juego cerrado.</li></ul></div><div><h3>Lo que no hace</h3><ul><li>No lee la memoria del juego ni inyecta código.</li><li>No mueve el mouse, no dispara y no dibuja sobre el juego.</li><li>No envía tus datos a ningún sitio.</li></ul></div></div></div></section>
+<footer><div class="w">Puntería Pro es un proyecto personal. No es de Ubisoft ni de Logitech, y ninguna lo ha aprobado ni certificado. Rainbow Six Siege es una marca de Ubisoft.</div></footer>
+</body></html>
