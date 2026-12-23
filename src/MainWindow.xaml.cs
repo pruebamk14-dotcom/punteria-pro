@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         {
             var now = await Task.Run(Pc.GameRunning);
             var changed = running != now;
-            if (changed) { running = now; since = DateTime.Now; Checks(); }
+            if (changed) { running = now; since = DateTime.Now; Checks(); ShowPending(); }
             if (changed || DateTime.Now - loaded > TimeSpan.FromSeconds(15)) { await Reload(now); _ = Analyze(); }
             shell.Set(now, now ? $"Detectado hace {DateTime.Now - since:h\\:mm\\:ss}" : game == null ? "No se encontró la carpeta del juego."
                 : matches.Count == 0 ? "Activa Match Replay en las opciones del juego." : "Listo para analizar tus partidas.");
@@ -69,7 +69,29 @@ public partial class MainWindow : Window
         if (Sig(fresh) != Sig(matches)) Show(fresh);
     }
 
-    /// <summary>Con el juego abierto solo analiza la partida privada en curso; el resto espera a que se cierre.</summary>
+    bool all;
+    /// <summary>Avisa de las rondas sin analizar: sin ellas el ranking y los puntos salen incompletos.</summary>
+    void ShowPending()
+    {
+        var n = matches.Where(m => !m.Live).Sum(m => m.Rounds.Count(r => r.Kills == null));
+        var text = all || running != true ? $"Analizando tus partidas: faltan {n} rondas." : $"Faltan {n} rondas por analizar, así que el ranking está incompleto. Se analizan solas al cerrar el juego.";
+        foreach (var (box, t) in new[] { (PendA, PendAText), (PendB, PendBText) })
+        {
+            box.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
+            t.Text = text;
+            ((UIElement)((DockPanel)box.Child).Children[0]).Visibility = all || running != true ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+    async void AnalyzeNow(object s, RoutedEventArgs e) { all = true; ShowPending(); await Analyze(); }
+    /// <summary>Usa un hilo de prioridad baja para no quitarle rendimiento al juego.</summary>
+    static Task Quietly(string file)
+    {
+        var done = new TaskCompletionSource();
+        new Thread(() => { try { Feed.Analyze(file); done.SetResult(); } catch (Exception e) { done.SetException(e); } }) { IsBackground = true, Priority = ThreadPriority.Lowest }.Start();
+        return done.Task;
+    }
+
+    /// <summary>Con el juego abierto solo analiza la partida privada en curso, salvo que la persona pida analizar el resto.</summary>
     async Task Analyze()
     {
         if (analyzing) return;
@@ -78,16 +100,16 @@ public partial class MainWindow : Window
         {
             foreach (var m in matches.Where(m => !m.Analizada).ToList())
             {
-                if (running == true && !m.Live && shots == null) continue;
+                if (running == true && !m.Live && !all) continue;
                 foreach (var r in m.Rounds.Where(r => r.Kills == null))
-                    try { await Task.Run(() => Feed.Analyze(r.File)); }
+                    try { await Quietly(r.File); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 await Task.Run(Feed.Save);
                 await Reload(running == true);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        finally { analyzing = false; }
+        finally { analyzing = false; if (matches.All(m => m.Analizada)) all = false; ShowPending(); }
     }
 
     static string Pct(int a, int n) => n == 0 ? "-" : $"{a} de {n} ({100.0 * a / n:N0} %)";
@@ -114,6 +136,7 @@ public partial class MainWindow : Window
         FairTitle.Text = odd == 0 ? "Nadie con números raros" : odd == 1 ? "1 jugador con números raros" : $"{odd} jugadores con números raros";
         ShowLive(list.FirstOrDefault(m => m.Live), fair, list);
         owners = me;
+        ShowPending();
         ShowRank();
         LoadDuel();
         OnlineStats();
@@ -335,11 +358,14 @@ public partial class MainWindow : Window
         catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, "No se pudo abrir Microsoft Edge. Abre Entrenador.html con otro navegador.", "Puntería Pro"); }
     }
 
+    /// <summary>Pulsa el botón de verdad, igual que lo haría una persona.</summary>
+    void PendButton() => ((DockPanel)PendA.Child).Children[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     async Task Capture()
     {
         var t = Stopwatch.StartNew();
-        while (matches.Any(m => !m.Analizada) && t.Elapsed < TimeSpan.FromMinutes(6)) { await Task.Delay(500); if (!analyzing) await Analyze(); }
         Directory.CreateDirectory(shots!);
+        if (PendA.Visibility == Visibility.Visible) { Tabs.SelectedIndex = 2; await Shot("pendiente"); PendButton(); }
+        while (matches.Any(m => !m.Analizada) && t.Elapsed < TimeSpan.FromMinutes(6)) { await Task.Delay(500); if (!analyzing) await Analyze(); }
         async Task Shot(string name)
         {
             await Task.Delay(1500);

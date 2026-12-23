@@ -8,7 +8,7 @@ namespace PunteriaPro;
 /// <summary>Extrae las bajas del cuerpo comprimido de una repetición ya terminada y guarda el resultado en caché.</summary>
 public static class Feed
 {
-    static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PunteriaPro", "bajas.json");
+    static readonly string Store = Path.Combine(Environment.GetEnvironmentVariable("PUNTERIA_DATOS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PunteriaPro"), "bajas.json");
     static readonly ConcurrentDictionary<string, List<Kill>> cache = Read();
     static readonly byte[] Magic = [0x28, 0xB5, 0x2F, 0xFD], KillMark = [0x22, 0xD9, 0x13, 0x3C, 0xBA], VictimMark = [0x22, 0xAC, 0x19, 0x0F, 0x70],
         HeadMark = [0x22, 0xC3, 0x5B, 0xA4, 0x4E], ClockMark = [0x1F, 0x07, 0xEF, 0xC9];
