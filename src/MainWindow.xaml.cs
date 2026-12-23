@@ -39,6 +39,8 @@ public partial class MainWindow : Window
         ShowCm();
         Checks();
         LoadMouse();
+        duel.Tick += (_, _) => NextDuel();
+        StartOnline();
         timer.Tick += async (_, _) => await Tick();
         Loaded += async (_, _) => { await Tick(); timer.Start(); if (shots != null) await Capture(); };
     }
@@ -111,6 +113,10 @@ public partial class MainWindow : Window
         var odd = fair.Values.Count(f => f.F.Orden < 2);
         FairTitle.Text = odd == 0 ? "Nadie con números raros" : odd == 1 ? "1 jugador con números raros" : $"{odd} jugadores con números raros";
         ShowLive(list.FirstOrDefault(m => m.Live), fair, list);
+        owners = me;
+        ShowRank();
+        LoadDuel();
+        OnlineStats();
         people = list.SelectMany(m => m.Rounds.SelectMany(r => r.Players.Select(p => (m, r, p)))).Where(x => !me.Contains(x.p.Id)).GroupBy(x => x.p.Id).Select(g =>
         {
             var s = stats.GetValueOrDefault(g.Key);
@@ -175,6 +181,85 @@ public partial class MainWindow : Window
         catch (System.Runtime.InteropServices.ExternalException) { msg.Text = "Otro programa está usando el portapapeles. Prueba otra vez."; }
     }
 
+    // ---- Ranking ----
+    HashSet<string> owners = [];
+    void PickPeriod(object s, SelectionChangedEventArgs e) { if (IsInitialized) ShowRank(); }
+    void ShowRank()
+    {
+        var from = Period.SelectedIndex switch { 1 => DateTime.Today, 2 => DateTime.Today.AddDays(-6), _ => DateTime.MinValue };
+        var rows = Rank.Of(matches.Where(m => m.Date >= from).ToList(), owners).Select(r => new RankRow(r)).ToList();
+        RankList.ItemsSource = rows;
+        // Orden de podio: segundo, primero, tercero
+        Podium.ItemsSource = new[] { 1, 0, 2 }.Where(i => i < rows.Count).Select(i => rows[i]).ToList();
+        RankEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RankBody.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        RankTitle.Text = rows.Count == 0 ? "" : rows[0].R.You ? "Vas primero" : rows.FirstOrDefault(r => r.R.You) is { } me ? $"{rows[0].Name} va primero. Tú vas en el puesto {me.Pos} de {rows.Count}." : $"{rows[0].Name} va primero.";
+    }
+
+    // ---- Simulador ----
+    readonly DispatcherTimer duel = new() { Interval = TimeSpan.FromMilliseconds(850) };
+    readonly System.Collections.ObjectModel.ObservableCollection<DuelRow> duelRows = [];
+    Queue<DuelRow> pending = new();
+    bool loadingDuel;
+    void LoadDuel()
+    {
+        var all = Rank.Of(matches, owners, 3).Select(r => new RankRow(r)).ToList();
+        string? a = (DuelA.SelectedItem as RankRow)?.R.Id, b = (DuelB.SelectedItem as RankRow)?.R.Id;
+        loadingDuel = true;
+        DuelA.ItemsSource = all; DuelB.ItemsSource = all;
+        DuelA.SelectedItem = all.FirstOrDefault(r => r.R.Id == a) ?? all.FirstOrDefault(r => r.R.You) ?? all.FirstOrDefault();
+        DuelB.SelectedItem = all.FirstOrDefault(r => r.R.Id == b) ?? all.Where(r => !Equals(r, DuelA.SelectedItem)).MaxBy(r => r.R.S.Rounds);
+        loadingDuel = false;
+        // Una actualización de partidas no corta la simulación que se está viendo.
+        if (duelRows.Count == 0 && pending.Count == 0) ResetDuel();
+    }
+    void PickDuel(object s, SelectionChangedEventArgs e) { if (IsInitialized && !loadingDuel) ResetDuel(); }
+    (RankRow A, RankRow B, double P)? Pair()
+    {
+        if (DuelA.SelectedItem is not RankRow a || DuelB.SelectedItem is not RankRow b || a.R.Id == b.R.Id) return null;
+        return (a, b, Rank.RoundChance(a.R.S, b.R.S, Rank.FaceToFace(matches, a.R.Id, b.R.Id)));
+    }
+    void ResetDuel()
+    {
+        duel.Stop(); pending.Clear(); duelRows.Clear();
+        DuelFeed.ItemsSource = duelRows;
+        DuelScore.Text = "0 - 0"; DuelEnd.Text = "";
+        DuelGo.Content = "Simular duelo";
+        DuelGo.IsEnabled = Pair() != null;
+        if (Pair() is not { } x) { DuelReal.Text = "Elige dos jugadores distintos."; DuelOdds.Text = ""; ChanceA.Width = ChanceB.Width = new GridLength(1, GridUnitType.Star); return; }
+        var chance = Rank.MatchChance(x.P);
+        var real = Rank.FaceToFace(matches, x.A.R.Id, x.B.R.Id);
+        ChanceA.Width = new GridLength(chance, GridUnitType.Star); ChanceB.Width = new GridLength(1 - chance, GridUnitType.Star);
+        DuelOdds.Text = $"{x.A.Name} {chance:P0}, {x.B.Name} {1 - chance:P0}";
+        DuelReal.Text = real.A + real.B == 0 ? "Nunca se han matado entre ellos en tus partidas guardadas. El cálculo usa sus bajas y muertes." : $"En tus partidas de verdad: {x.A.Name} mató {real.A} {(real.A == 1 ? "vez" : "veces")} a {x.B.Name}, y {x.B.Name} {real.B} a {x.A.Name}.";
+    }
+    void StartDuel(object s, RoutedEventArgs e)
+    {
+        if (Pair() is not { } x) return;
+        ResetDuel();
+        pending = new(Rank.Play(x.A.R, x.B.R, x.P, Random.Shared).Select(d => new DuelRow(d, x.A.Name, x.B.Name)));
+        DuelGo.IsEnabled = false;
+        NextDuel();
+        if (pending.Count > 0) duel.Start();
+    }
+    void NextDuel()
+    {
+        if (!pending.TryDequeue(out var r)) return;
+        duelRows.Insert(0, r);
+        DuelScore.Text = r.Marcador;
+        if (Motion)
+        {
+            var pop = new DoubleAnimation(1.25, 1, TimeSpan.FromMilliseconds(350)) { EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut } };
+            DuelScore.RenderTransform.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            DuelScore.RenderTransform.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        }
+        if (pending.Count > 0) return;
+        duel.Stop();
+        DuelEnd.Text = $"Gana {(r.D.AWins ? r.A : r.B)}";
+        DuelGo.Content = "Simular otra vez";
+        DuelGo.IsEnabled = true;
+    }
+
     void PickMatch(object s, SelectionChangedEventArgs e)
     {
         if (MatchList.SelectedItem is not MatchRow row) return;
@@ -193,6 +278,7 @@ public partial class MainWindow : Window
     {
         if (e.Source != Tabs || Tabs.SelectedContent is not FrameworkElement f) return;
         Enter(f);
+        if (Tabs.SelectedItem == OnlineTab) _ = LoadBoard();
         if (Tabs.SelectedItem != MouseTab) return;
         LoadMouse();
         if (!Motion || MousePhoto.RenderTransform is not TransformGroup g) return;
@@ -265,7 +351,7 @@ public partial class MainWindow : Window
             var p = new PngBitmapEncoder(); p.Frames.Add(BitmapFrame.Create(b));
             using var f = File.Create(Path.Combine(shots!, name + ".png")); p.Save(f);
         }
-        for (var i = 0; i < Tabs.Items.Count; i++) { Tabs.SelectedIndex = i; await Shot(i.ToString()); }
+        for (var i = 0; i < Tabs.Items.Count; i++) { Tabs.SelectedIndex = i; if (Tabs.SelectedItem == DuelTab) { StartDuel(this, new()); while (pending.Count > 0) await Task.Delay(200); } if (Tabs.SelectedItem == OnlineTab) await Task.Delay(1500); await Shot(i.ToString()); }
         Tabs.SelectedIndex = 1; await Task.Delay(300); Detail.ScrollToVerticalOffset(520); await Shot("0b");
         File.WriteAllText(Path.Combine(shots!, "info.txt"), $"{t.Elapsed.TotalSeconds:N0} s, {matches.Count} partidas, {matches.Sum(m => m.Rounds.Count)} rondas, {matches.Sum(m => m.Rounds.Sum(r => r.Kills?.Count ?? 0))} bajas, {Process.GetCurrentProcess().PeakWorkingSet64 >> 20} MB max");
         Close();

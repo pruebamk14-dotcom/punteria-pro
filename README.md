@@ -8,6 +8,9 @@ No modifica el juego. Solo muestra una partida en curso si es privada, y con ron
 
 - **Partidas:** marcador, mejor jugador, mejor jugada, notas, bajas, tiros a la cabeza y bajas ronda por ronda.
 - **En vivo:** la partida privada que se está jugando; se actualiza al terminar cada ronda. Las partidas en línea solo aparecen cuando acaban.
+- **Ranking:** puestos de quienes jugaron contigo, calculados con tus repeticiones. Se queda en tu equipo.
+- **En línea:** ranking, conectados y mejor de la semana entre quienes deciden participar. Viene apagado.
+- **Simulador:** un 1 contra 1 imaginado con los números y operadores reales de dos jugadores.
 - **Jugadores:** historial contigo y contra ti.
 - **Juego limpio:** señala números poco habituales, compara a cada jugador con sus otras partidas, da los momentos que mirar en la repetición y copia un informe. En una privada avisa al acabar cada ronda. Es un indicio, no un detector de trampas.
 - **Mi nivel:** tu nota, tus puntos fuertes y tus resultados por operador.
@@ -38,7 +41,9 @@ dotnet publish src -c Release -o app
 | Partidas y bajas | Archivos `.rec` de `MatchReplay`, solo lectura |
 | Mouse | `settings.db` y las imágenes locales de G HUB, solo lectura |
 
-El programa no lee la memoria del juego, no inyecta código, no usa hooks, no intercepta la red, no simula el mouse y no dibuja sobre el juego. Tampoco se conecta a internet.
+El programa no lee la memoria del juego, no inyecta código, no usa hooks, no intercepta la red, no simula el mouse y no dibuja sobre el juego. Solo usa internet en la pantalla «En línea»: al abrirla pide el ranking, y si decides participar sube tu apodo, tus propios números y si tienes el programa abierto. Nunca sube los de otros jugadores. Puedes borrar tus datos desde esa pantalla.
+
+El servidor es Supabase. `servidor/supabase.sql` crea la tabla y sus permisos, y `servidor/probar.mjs` los comprueba.
 
 ## Límites
 

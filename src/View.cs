@@ -57,6 +57,29 @@ public record FairRow(string Id, string Name, Fair F, string Rondas)
     public List<Past> Historial => F.Historial;
     public Visibility SinMomentos => F.Momentos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public string Nivel => F.Nivel; public string Motivos => F.Motivos; public Brush Color => F.Color; }
+public record RankRow(Ranked R)
+{
+    public string Name => R.Name; public string Pos => R.Pos.ToString(); public string Puntos => R.Points.ToString();
+    public Brush NameBrush => Ui.B(R.You ? "Accent" : "Ink");
+    public Brush Side => R.MainAttack ? Ui.Attack : Ui.Defense;
+    public ImageSource? Icon => Ui.Icon(R.Main);
+    public string Initials => Icon != null ? "" : R.Main.Length >= 2 ? R.Main[..2] : R.Main;
+    public string Datos => $"{R.S.Kills} bajas, {R.S.Deaths} muertes, {R.S.Rounds} rondas";
+    public string Cabeza => R.S.Kills == 0 ? "-" : $"{R.S.HeadRate:P0}";
+    public string Cambio => R.Move switch { null => "Nuevo", > 0 => $"▲ {R.Move}", < 0 => $"▼ {-R.Move}", _ => "Igual" };
+    public Brush CambioBrush => Ui.B(R.Move switch { > 0 => "Win", < 0 => "Loss", _ => "Mute" });
+    // Podio: el primero más alto
+    public double Alto => R.Pos switch { 1 => 96, 2 => 64, _ => 40 };
+    public Brush Metal => R.Pos == 1 ? Ui.B("Accent") : R.Pos == 2 ? Silver : Bronze;
+    static readonly Brush Silver = new SolidColorBrush(Color.FromRgb(184, 197, 205)), Bronze = new SolidColorBrush(Color.FromRgb(201, 138, 90));
+    public override string ToString() => R.Name;
+}
+public record DuelRow(DuelRound D, string A, string B)
+{
+    public string Ronda => $"Ronda {D.Number}"; public string Reloj => $"{D.Clock / 60}:{D.Clock % 60:00}";
+    public string Gana => D.AWins ? $"{A} ({D.OpA})" : $"{B} ({D.OpB})"; public string Pierde => D.AWins ? $"{B} ({D.OpB})" : $"{A} ({D.OpA})";
+    public string Head => D.Head ? " a la cabeza" : ""; public Brush Brush => D.AWins ? Ui.Defense : Ui.Attack; public string Marcador => $"{D.ScoreA} - {D.ScoreB}";
+}
 public record FeedRow(string Round, string Clock, string Killer, string Victim, string Head, Brush Brush);
 public record Card(string Name, string Ops, string Main, bool Attack, bool You, int Kills, int Deaths, string Heads, string Nota, string Line)
 {
